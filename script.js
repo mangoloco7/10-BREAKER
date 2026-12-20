@@ -1,8 +1,8 @@
-// ===== 0. 온라인 랭킹 서버 설정 (Supabase 연결 완료) =====
+// ===== 0. 온라인 랭킹 서버 설정 =====
 const SUPABASE_URL = 'https://pxhxlxrixgaynrraxaeb.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_5iqN1NYavjrxLrDvbJ7AtQ_LEjlClqU';
 
-// ===== 1. 소폭 상향된 라운드 스케일링 설정 =====
+// ===== 1. 라운드 스케일링 설정 =====
 const ROUND_TABLE = [
   { size: 7, ratio: 0.70, time: 42 }, // R1 (49칸, 목표 34)
   { size: 7, ratio: 0.74, time: 41 }, // R2 (49칸, 목표 36)
@@ -24,7 +24,6 @@ function getRoundConfig(round) {
       time: base.time
     };
   }
-  // R9 이후 무한 구간 (목표 85% -> 최대 92%, 시간 하한 31초)
   const extra = round - ROUND_TABLE.length;
   const ratio = Math.min(0.92, 0.85 + (extra - 1) * 0.01);
   const time = Math.max(31, +(57 - extra * 2.5).toFixed(1));
@@ -243,6 +242,7 @@ const selectionBox = document.getElementById('selection-box');
 const startOverlay = document.getElementById('start-overlay');
 const bestRecordEl = document.getElementById('best-record');
 const startBtn = document.getElementById('start-btn');
+const shareLinkBtn = document.getElementById('share-link-btn');
 
 const pauseOverlay = document.getElementById('pause-overlay');
 const resumeBtn = document.getElementById('resume-btn');
@@ -269,9 +269,9 @@ const rankModeBadge = document.getElementById('rank-mode-badge');
 const refreshRankBtn = document.getElementById('refresh-rank-btn');
 
 // ===== 5. 게임 상태 =====
-const COMBO_WINDOW_MS = 2250;       // 콤보 유지 2.25초
-const ADRENALINE_ROUND_CAP = 10.0;  // 아드레날린 라운드당 최대 +10초
-const MAX_CARRYOVER_SEC = 3;        // 라운드 시간 이월 최대 +3초
+const COMBO_WINDOW_MS = 2250;
+const ADRENALINE_ROUND_CAP = 10.0;
+const MAX_CARRYOVER_SEC = 3;
 const BEST_STORAGE_KEY = 'ten1000_best_v3';
 const LOCAL_RANK_KEY = 'ten1000_local_rankings_v1';
 const LAST_NICK_KEY = 'ten1000_last_nick_v1';
@@ -313,13 +313,12 @@ let selectedEmptyCount = 0;
 let selectedBounds = null;
 let lastSelectedCount = 0;
 
-// ===== 6. 랭킹 서비스 (Supabase 신형/구형 키 모두 호환) =====
+// ===== 6. 랭킹 서비스 =====
 function isOnlineRankingEnabled() {
   return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 }
 
 function getSupabaseBaseUrl() {
-  // 실수로 뒤에 /rest/v1/ 이 붙어 있어도 자동으로 정리
   return SUPABASE_URL.trim().replace(/\/rest\/v1\/?$/, '').replace(/\/$/, '');
 }
 
@@ -327,7 +326,6 @@ function getSupabaseHeaders(withJson = false) {
   const headers = {
     apikey: SUPABASE_ANON_KEY
   };
-  // 신형(sb_publishable_) 키는 Authorization 헤더를 제외해야 401 오류가 나지 않음
   if (!SUPABASE_ANON_KEY.startsWith('sb_publishable_')) {
     headers.Authorization = `Bearer ${SUPABASE_ANON_KEY}`;
   }
@@ -1598,12 +1596,10 @@ function resolveClear(chosen, clearedSum, emptyInside, bounds, endX, endY) {
   const centerC = Math.round(avgC / chosen.length);
   const centerPx = getTileLocalRect(centerR, centerC);
 
-  // 1) 기본 제거
   const mainTint = clearedSum === 20 ? '#d9820b' : '#169c56';
   chosen.forEach(({ r, c }) => destroyCell(r, c, mainTint, destroyed, false, null));
   playClearThock(combo);
 
-  // 2) 더블 텐
   const doubleLv = getSkillLv('doubleTen');
   if (doubleLv > 0 && clearedSum === 20) {
     triggeredHeavy = true;
@@ -1627,7 +1623,6 @@ function resolveClear(chosen, clearedSum, emptyInside, bounds, endX, endY) {
     }
   }
 
-  // 3) 십자 레이저
   const crossLv = getSkillLv('crossLaser');
   if (crossLv > 0 && chosen.length >= 3) {
     triggeredHeavy = true;
@@ -1653,7 +1648,6 @@ function resolveClear(chosen, clearedSum, emptyInside, bounds, endX, endY) {
     callouts.push('CROSS LASER');
   }
 
-  // 4) 광역 폭파
   const bombLv = getSkillLv('areaBomb');
   if (bombLv > 0 && chosen.length >= 4) {
     triggeredHeavy = true;
@@ -1677,7 +1671,6 @@ function resolveClear(chosen, clearedSum, emptyInside, bounds, endX, endY) {
     callouts.push(bombLv === 3 ? 'BLAST 5x5' : 'BLAST 3x3');
   }
 
-  // 5) 대각선 베기
   const diagLv = getSkillLv('diagSlash');
   const isSquareBox = bounds && (bounds.maxR - bounds.minR === bounds.maxC - bounds.minC) && (bounds.maxR > bounds.minR);
   const isTwoDiag = chosen.length === 2 && chosen[0].r !== chosen[1].r && chosen[0].c !== chosen[1].c;
@@ -1704,7 +1697,6 @@ function resolveClear(chosen, clearedSum, emptyInside, bounds, endX, endY) {
     callouts.push('X-SLASH');
   }
 
-  // 6) 스나이퍼 빔
   const sniperLv = getSkillLv('sniperBeam');
   if (sniperLv > 0 && emptyInside >= 3 && bounds) {
     const shots = sniperLv === 1 ? 2 : sniperLv === 2 ? 4 : Math.min(8, 4 + Math.floor((emptyInside - 3) / 2));
@@ -1730,7 +1722,6 @@ function resolveClear(chosen, clearedSum, emptyInside, bounds, endX, endY) {
     }
   }
 
-  // 7) 9 처형자
   const slayerLv = getSkillLv('nineSlayer');
   if (slayerLv > 0) {
     const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
@@ -1763,7 +1754,6 @@ function resolveClear(chosen, clearedSum, emptyInside, bounds, endX, endY) {
     }
   }
 
-  // 8) 연쇄 낙뢰
   const boltLv = getSkillLv('chainLightning');
   if (boltLv > 0 && combo % 3 === 0) {
     const remaining = [];
@@ -1794,7 +1784,6 @@ function resolveClear(chosen, clearedSum, emptyInside, bounds, endX, endY) {
     }
   }
 
-  // 9) 오버클럭
   const ocLv = getSkillLv('overclock');
   if (ocLv > 0 && isOverclockActive()) {
     const count = ocLv === 1 ? 1 : 2;
@@ -1809,7 +1798,6 @@ function resolveClear(chosen, clearedSum, emptyInside, bounds, endX, endY) {
     if (hits > 0) callouts.push(`OVERCLOCK +${hits}`);
   }
 
-  // 10) 클린업
   const cleanLv = getSkillLv('cleanup');
   if (cleanLv > 0 && cleanupActiveNow) {
     const count = cleanLv;
@@ -1827,7 +1815,6 @@ function resolveClear(chosen, clearedSum, emptyInside, bounds, endX, endY) {
     if (hits > 0) callouts.push(`CLEANUP +${hits}`);
   }
 
-  // 11) 도미노 점화
   const dominoLv = getSkillLv('dominoIgnite');
   if (dominoLv > 0 && dominoQueue.length > 0) {
     let dominoBlasts = 0;
@@ -1864,7 +1851,6 @@ function resolveClear(chosen, clearedSum, emptyInside, bounds, endX, endY) {
     }
   }
 
-  // 12) 숫자 압축
   const compLv = getSkillLv('numCompress');
   if (compLv > 0 && hadHighTile) {
     const highCells = [];
@@ -1893,7 +1879,6 @@ function resolveClear(chosen, clearedSum, emptyInside, bounds, endX, endY) {
     }
   }
 
-  // 13) 아드레날린
   const adrLv = getSkillLv('adrenaline');
   if (adrLv > 0 && roundAdrenalineGained < ADRENALINE_ROUND_CAP) {
     const reqCombo = adrLv === 1 ? 5 : adrLv === 2 ? 4 : 3;
@@ -1908,7 +1893,6 @@ function resolveClear(chosen, clearedSum, emptyInside, bounds, endX, endY) {
     }
   }
 
-  // 점수 및 통계 정산
   const totalHit = destroyed.size;
   roundCleared += totalHit;
   if (totalHit > maxSingleClear) maxSingleClear = totalHit;
@@ -1936,7 +1920,13 @@ function resolveClear(chosen, clearedSum, emptyInside, bounds, endX, endY) {
   }
 }
 
-// ===== 14. 버튼, 단축키, 랭킹 제출 & 초기화 =====
+// ===== 14. 버튼, 단축키, 랭킹 제출, 공유 & 초기화 =====
+function getShareUrl() {
+  return window.location.protocol.startsWith('http')
+    ? `${window.location.origin}${window.location.pathname}`
+    : '';
+}
+
 homeBtn.addEventListener('click', goToMain);
 pauseHomeBtn.addEventListener('click', goToMain);
 resultHomeBtn.addEventListener('click', goToMain);
@@ -1958,6 +1948,20 @@ refreshRankBtn.addEventListener('click', () => {
   playKeyTick(false);
   refreshRankingBoard();
 });
+
+if (shareLinkBtn) {
+  shareLinkBtn.addEventListener('click', async () => {
+    playKeyTick(false);
+    const url = getShareUrl() || window.location.href;
+    try {
+      await navigator.clipboard.writeText(url);
+      shareLinkBtn.textContent = '링크 복사 완료!';
+      setTimeout(() => (shareLinkBtn.textContent = '게임 링크 복사'), 1500);
+    } catch {
+      alert(url);
+    }
+  });
+}
 
 rankForm.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -2003,10 +2007,7 @@ copyBtn.addEventListener('click', async () => {
     .map(([id, lv]) => `${SKILLS[id].name} L${lv}`)
     .join(' / ') || 'NONE';
 
-  const shareUrl = window.location.protocol.startsWith('http')
-    ? `${window.location.origin}${window.location.pathname}`
-    : '';
-
+  const shareUrl = getShareUrl();
   const lines = [
     '============================',
     '  TEN-1000 RESULT RECEIPT',
@@ -2032,3 +2033,22 @@ copyBtn.addEventListener('click', async () => {
     alert(text);
   }
 });
+
+// ===== 15. 초기 실행 (이 부분이 빠지면 아이콘과 배경 보드가 안 뜹니다) =====
+(function init() {
+  homeBtn.innerHTML = CTRL_ICONS.home;
+  topRestartBtn.innerHTML = CTRL_ICONS.restart;
+  pauseRestartBtn.innerHTML = CTRL_ICONS.restart;
+  pauseHomeBtn.innerHTML = CTRL_ICONS.home;
+  resultHomeBtn.innerHTML = CTRL_ICONS.home;
+  refreshRankBtn.innerHTML = CTRL_ICONS.refresh;
+
+  updateMuteButtonUI();
+  updatePauseButtonUI();
+  updateBestRecordBanner();
+
+  generateRoundBoard(7);
+  renderBoard();
+  renderVfxLoop();
+  refreshRankingBoard();
+})();
