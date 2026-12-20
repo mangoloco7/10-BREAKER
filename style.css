@@ -1165,3 +1165,103 @@ body {
   .brand-sub { display: none; }
   .key-cap { padding: 2px 2px 3px 2px; }
 }
+
+/* ===== 모바일 화면 잘림 방지 패치 ===== */
+.tile {
+  min-width: 0;
+  min-height: 0;
+}
+
+.key-top {
+  line-height: 1;
+}
+
+@media (max-width: 840px) {
+  body {
+    min-height: 100svh;
+    align-items: flex-start;
+    padding: 8px 10px 28px;
+  }
+
+  .calc-chassis {
+    padding: 11px;
+    border-radius: 16px;
+    box-shadow:
+      0 7px 0 var(--chassis-shadow),
+      0 14px 24px rgba(45, 42, 34, 0.2),
+      inset 0 2px 0 rgba(255, 255, 255, 0.75);
+  }
+
+  .hw-top {
+    margin-bottom: 6px;
+  }
+
+  .lcd-bezel {
+    padding: 6px;
+    margin-bottom: 7px;
+  }
+
+  .lcd-screen {
+    padding: 7px 10px 6px;
+  }
+
+  .lcd-val {
+    font-size: 17px;
+  }
+
+  .lcd-divider {
+    margin: 5px 0 4px;
+  }
+
+  .hw-controls {
+    gap: 6px;
+    margin-bottom: 7px;
+  }
+
+  .fn-key {
+    height: 31px;
+  }
+
+  /* 주소창·하단바를 제외한 실제 화면 높이(svh) 안에 계산기 전체가 들어오도록 보드 크기 자동 조절 */
+  .board-wrapper {
+    width: min(100%, calc(100vh - 245px));
+    width: min(100%, calc(100svh - 245px));
+    min-width: 240px;
+    margin: 0 auto;
+    padding: 6px;
+  }
+
+  .board {
+    gap: 3px;
+  }
+
+  .key-cap {
+    height: calc(100% - 3px);
+    padding: 2px 2px 3px 2px;
+    box-shadow:
+      0 3px 0 var(--key-side),
+      0 4px 3px rgba(30, 27, 20, 0.2),
+      inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  }
+
+  .tile.selected .key-cap {
+    transform: translateY(2px);
+  }
+
+  .key-top {
+    font-size: clamp(11px, 3.3vw, var(--tile-font, 17px));
+  }
+
+  .module-bay {
+    margin-top: 8px;
+    padding: 6px 8px;
+  }
+
+  .overlay {
+    padding: 10px;
+  }
+
+  .receipt-paper {
+    padding: 14px 12px;
+  }
+}
