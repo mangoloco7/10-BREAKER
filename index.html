@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>TEN-1000 // 로그라이크 숫자 계산기</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="workspace">
+    <!-- 왼쪽: 계산기 본체 -->
+    <div class="calc-chassis">
+      <header class="hw-top">
+        <div class="brand-group">
+          <span class="brand-badge">TEN-1000</span>
+          <span class="brand-sub">PRECISION SUM DECK</span>
+        </div>
+        <div class="solar-panel" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
+      </header>
+
+      <!-- 레트로 LCD 디스플레이 -->
+      <section class="lcd-bezel">
+        <div id="lcd-screen" class="lcd-screen">
+          <div class="lcd-row-top">
+            <div class="lcd-cell">
+              <span class="lcd-lbl">RND</span>
+              <span id="round-display" class="lcd-val">01</span>
+            </div>
+            <div class="lcd-cell">
+              <span class="lcd-lbl">TIME</span>
+              <span id="time-display" class="lcd-val">42.0</span>
+            </div>
+            <div class="lcd-cell lcd-cell-wide">
+              <span class="lcd-lbl">SCORE</span>
+              <span id="score-display" class="lcd-val">0</span>
+            </div>
+            <div class="lcd-cell">
+              <span class="lcd-lbl">CMB</span>
+              <span id="combo-display" class="lcd-val">0</span>
+            </div>
+          </div>
+
+          <div class="lcd-divider"></div>
+
+          <div class="lcd-row-mid">
+            <div class="lcd-progress-track">
+              <div id="progress-fill" class="lcd-progress-fill"></div>
+            </div>
+            <span id="progress-text" class="lcd-meta">00/34 (70%)</span>
+          </div>
+
+          <div class="lcd-row-bot">
+            <span id="sum-badge" class="lcd-status">DRAG SUM = 10</span>
+            <span id="buff-badge" class="lcd-buff"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 아이콘 전용 기능키 바 (메인 / 일시정지 / 처음부터 / 사운드) -->
+      <div class="hw-controls">
+        <button id="home-btn" class="fn-key" title="메인화면" aria-label="메인화면"></button>
+        <button id="pause-btn" class="fn-key" title="일시정지 (P / Esc)" aria-label="일시정지" disabled></button>
+        <button id="top-restart-btn" class="fn-key fn-reset" title="처음부터 다시시작" aria-label="처음부터 다시시작"></button>
+        <button id="mute-btn" class="fn-key" title="사운드 켜기/끄기" aria-label="사운드 켜기/끄기"></button>
+      </div>
+
+      <!-- 키패드 게임판 영역 -->
+      <main id="board-wrapper" class="board-wrapper">
+        <div id="board" class="board"></div>
+        <canvas id="fx-canvas" class="fx-canvas"></canvas>
+        <div id="selection-box" class="selection-box"></div>
+
+        <!-- 시작 영수증 오버레이 -->
+        <div id="start-overlay" class="overlay">
+          <div class="receipt-paper">
+            <div class="receipt-head">
+              <span class="receipt-code">MODEL NO. TEN-1000</span>
+              <h1>TEN BREAKER</h1>
+              <p class="receipt-sub">ROGUELIKE CALCULATOR PUZZLE</p>
+            </div>
+            <div class="receipt-dash"></div>
+            <ul class="receipt-rules">
+              <li><span>규칙</span><strong>드래그 합 10으로 키캡 제거</strong></li>
+              <li><span>통과</span><strong>목표 달성 또는 조합 소진 시 클리어</strong></li>
+              <li><span>성장</span><strong>라운드마다 확장 칩 3지선다</strong></li>
+            </ul>
+            <div class="receipt-dash"></div>
+            <div id="best-record" class="best-record hidden"></div>
+            <button id="start-btn" class="btn-hw primary">START // ROUND 01</button>
+          </div>
+        </div>
+
+        <!-- 일시정지 오버레이 -->
+        <div id="pause-overlay" class="overlay hidden">
+          <div class="receipt-paper receipt-pause">
+            <div class="receipt-head compact">
+              <span class="receipt-code">HOLD</span>
+              <h2>PAUSED</h2>
+              <p class="receipt-sub">타이머 및 콤보 보호 중</p>
+            </div>
+            <div class="receipt-dash"></div>
+            <div class="pause-actions">
+              <button id="resume-btn" class="btn-hw primary">RESUME</button>
+              <div class="pause-sub-row">
+                <button id="pause-restart-btn" class="btn-hw secondary" title="처음부터 다시시작" aria-label="처음부터 다시시작"></button>
+                <button id="pause-home-btn" class="btn-hw secondary" title="메인화면" aria-label="메인화면"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 스킬 3지선다 오버레이 -->
+        <div id="draft-overlay" class="overlay hidden">
+          <div class="receipt-paper receipt-draft">
+            <div class="receipt-head compact">
+              <span class="receipt-code ok">ROUND CLEAR</span>
+              <h2 id="draft-title">확장 칩 선택</h2>
+              <p id="draft-subtitle" class="receipt-sub"></p>
+            </div>
+            <div class="receipt-dash"></div>
+            <div id="draft-cards" class="draft-cards"></div>
+          </div>
+        </div>
+
+        <!-- 결과 영수증 오버레이 -->
+        <div id="result-overlay" class="overlay hidden">
+          <div class="receipt-paper receipt-result">
+            <div class="receipt-head compact">
+              <span class="receipt-code danger">SESSION CLOSED</span>
+              <h2>RESULT RECEIPT</h2>
+            </div>
+            <div class="receipt-dash"></div>
+            <div class="receipt-rows">
+              <div class="r-line"><span>REACHED ROUND</span><strong id="final-round">R01</strong></div>
+              <div class="r-line"><span>TOTAL SCORE</span><strong id="final-score">0</strong></div>
+              <div class="r-line"><span>MAX SINGLE CLEAR</span><strong id="final-max-clear">0 KEYS</strong></div>
+              <div class="r-line"><span>PERSONAL BEST</span><strong id="final-best">R01</strong></div>
+            </div>
+            <div class="receipt-dash"></div>
+            <div class="receipt-build-label">INSTALLED MODULES</div>
+            <div id="final-build" class="final-build"></div>
+
+            <!-- 랭킹 등록 폼 -->
+            <form id="rank-form" class="rank-form">
+              <input id="nickname-input" type="text" maxlength="10" placeholder="닉네임 (최대 10자)" autocomplete="off" required>
+              <button id="submit-rank-btn" type="submit" class="btn-hw dark">등록</button>
+            </form>
+            <p id="rank-submit-msg" class="rank-submit-msg hidden"></p>
+
+            <div class="result-actions">
+              <button id="result-home-btn" class="btn-hw secondary btn-icon-only" title="메인화면" aria-label="메인화면"></button>
+              <button id="copy-btn" class="btn-hw secondary" title="영수증 복사">COPY</button>
+              <button id="restart-btn" class="btn-hw primary" title="다시 도전">RETRY</button>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- 하단 장착 모듈 슬롯 -->
+      <section class="module-bay">
+        <span class="bay-label">MODULES</span>
+        <div id="skill-bar" class="skill-bar">
+          <span class="skill-empty">EMPTY SLOT (R1 클리어 시 장착)</span>
+        </div>
+      </section>
+    </div>
+
+    <!-- 오른쪽: 데스크 랭킹 전표 패널 -->
+    <aside class="rank-dock" aria-label="실시간 랭킹">
+      <div class="rank-dock-top">
+        <div class="rank-title-group">
+          <span class="rank-title">TOP RANKING</span>
+          <span id="rank-mode-badge" class="rank-mode-badge">LOCAL</span>
+        </div>
+        <button id="refresh-rank-btn" class="mini-icon-btn" title="랭킹 새로고침" aria-label="랭킹 새로고침"></button>
+      </div>
+
+      <div class="rank-paper">
+        <div class="rank-cols">
+          <span>#</span>
+          <span>PLAYER</span>
+          <span>RND</span>
+          <span class="col-right">SCORE</span>
+        </div>
+        <div class="receipt-dash tight"></div>
+        <ol id="rank-list" class="rank-list"></ol>
+        <div class="receipt-dash tight"></div>
+        <p class="rank-foot-note">1순위 도달 라운드 · 2순위 점수</p>
+      </div>
+    </aside>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
