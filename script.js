@@ -2003,7 +2003,11 @@ copyBtn.addEventListener('click', async () => {
     .map(([id, lv]) => `${SKILLS[id].name} L${lv}`)
     .join(' / ') || 'NONE';
 
-  const text = [
+  const shareUrl = window.location.protocol.startsWith('http')
+    ? `${window.location.origin}${window.location.pathname}`
+    : '';
+
+  const lines = [
     '============================',
     '  TEN-1000 RESULT RECEIPT',
     '============================',
@@ -2012,7 +2016,13 @@ copyBtn.addEventListener('click', async () => {
     `MAX HIT : ${maxSingleClear} KEYS`,
     `MODULES : ${buildText}`,
     '============================'
-  ].join('\n');
+  ];
+
+  if (shareUrl) {
+    lines.push(`▶ 기록 깨러 가기: ${shareUrl}`);
+  }
+
+  const text = lines.join('\n');
 
   try {
     await navigator.clipboard.writeText(text);
@@ -2022,21 +2032,3 @@ copyBtn.addEventListener('click', async () => {
     alert(text);
   }
 });
-
-(function init() {
-  homeBtn.innerHTML = CTRL_ICONS.home;
-  topRestartBtn.innerHTML = CTRL_ICONS.restart;
-  pauseRestartBtn.innerHTML = CTRL_ICONS.restart;
-  pauseHomeBtn.innerHTML = CTRL_ICONS.home;
-  resultHomeBtn.innerHTML = CTRL_ICONS.home;
-  refreshRankBtn.innerHTML = CTRL_ICONS.refresh;
-
-  updateMuteButtonUI();
-  updatePauseButtonUI();
-  updateBestRecordBanner();
-
-  generateRoundBoard(7);
-  renderBoard();
-  renderVfxLoop();
-  refreshRankingBoard();
-})();
